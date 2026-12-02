@@ -3,6 +3,7 @@ import sys
 
 import pymupdf
 import pytesseract
+from faster_whisper import WhisperModel
 from PIL import Image
 
 TESSERACT_PATH = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
@@ -26,12 +27,21 @@ def read_image(path):
     return [{"source": path, "page": 1, "text": text}] if text else []
 
 
+def read_audio(path):
+    model = WhisperModel("base", device="cpu", compute_type="int8")
+    segments, _ = model.transcribe(path)
+    text = " ".join(segment.text.strip() for segment in segments)
+    return [{"source": path, "page": 1, "text": text}] if text else []
+
+
 def read_file(path):
     extension = os.path.splitext(path)[1].lower()
     if extension == ".pdf":
         return read_pdf(path)
     if extension in (".png", ".jpg", ".jpeg"):
         return read_image(path)
+    if extension in (".wav", ".mp3", ".m4a"):
+        return read_audio(path)
     raise ValueError(f"Unsupported file type: {extension}")
 
 
